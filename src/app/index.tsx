@@ -1,98 +1,169 @@
-import * as Device from 'expo-device';
-import { Platform, StyleSheet } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { Stack } from "expo-router";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  ListRenderItem,
+  Pressable,
+  RefreshControl,
+  StyleSheet,
+  Text,
+  View,
+} from "react-native";
 
-import { AnimatedIcon } from '@/components/animated-icon';
-import { HintRow } from '@/components/hint-row';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
+//import article components
+import { ArticleListItem } from "@/features/articles/components";
 
-function getDevMenuHint() {
-  if (Platform.OS === 'web') {
-    return <ThemedText type="small">use browser devtools</ThemedText>;
-  }
-  if (Device.isDevice) {
+//import apis
+import { fetchArticles } from "@/features/articles/api";
+
+//import types
+import type { SearchBarCommands } from "react-native-screens";
+import { Article } from "../features/articles/types";
+
+const _renderArticleItemSeparator = () => {
+  return <View style={styles.height20} />;
+};
+
+const _renderArticleItem: ListRenderItem<Article> = ({ item }) => {
+  return <ArticleListItem article={item} />;
+};
+
+const _renderArticlesEmptyState = () => {
+  return <Text>No articles found</Text>;
+};
+
+export default function Index() {
+  //states
+  const [articles, setArticles] = useState<Article[]>([]);
+  const [isLoading, setIsLoading] = useState<boolean>(false);
+  const [isError, setIsError] = useState<boolean>(false);
+  const [searchInput, setSearchInput] = useState<string>("");
+  const [isSorted, setIsSorted] = useState<boolean>(false);
+
+  //refs
+  const searchRef = useRef<SearchBarCommands>(null);
+
+  //function to display the articles
+  const displayedArticles = useMemo((): Article[] => {
+    const searchQuery = searchInput.toLowerCase().trim();
+
+    const filteredArticles = searchQuery
+      ? articles.filter((item) =>
+          item.title.toLowerCase().includes(searchQuery),
+        )
+      : articles;
+
+    if (!isSorted) return filteredArticles;
+
+    return [...filteredArticles].sort((a, b) => a.title.localeCompare(b.title));
+  }, [articles, isSorted, searchInput]);
+
+  //function to load the articles
+  const loadArticles = useCallback(async () => {
+    setIsLoading(true);
+    try {
+      const data = await fetchArticles();
+      setArticles(data);
+      setIsError(false);
+    } catch (error) {
+      console.log("Error in fetching articles", error);
+      setIsError(true);
+    } finally {
+      setIsLoading(false);
+    }
+  }, []);
+
+  const _renderListHeader = useCallback(() => {
     return (
-      <ThemedText type="small">
-        shake device or press <ThemedText type="code">m</ThemedText> in terminal
-      </ThemedText>
+      <View style={[styles.listHeaderContainer, styles.height20]}>
+        <Text>{`Showing ${displayedArticles.length} results`}</Text>
+      </View>
     );
-  }
-  const shortcut = Platform.OS === 'android' ? 'cmd+m (or ctrl+m)' : 'cmd+d';
+  }, [displayedArticles.length]);
+
+  //function to toggle the sorting of articles alphabetically
+  const toggleSortArticlesAlphabetically = useCallback(() => {
+    setIsSorted((val) => !val);
+  }, []);
+
+  useEffect(() => {
+    loadArticles();
+  }, [loadArticles]);
+
   return (
-    <ThemedText type="small">
-      press <ThemedText type="code">{shortcut}</ThemedText>
-    </ThemedText>
-  );
-}
-
-export default function HomeScreen() {
-  return (
-    <ThemedView style={styles.container}>
-      <SafeAreaView style={styles.safeArea}>
-        <ThemedView style={styles.heroSection}>
-          <AnimatedIcon />
-          <ThemedText type="title" style={styles.title}>
-            Welcome to&nbsp;Expo
-          </ThemedText>
-        </ThemedView>
-
-        <ThemedText type="code" style={styles.code}>
-          get started
-        </ThemedText>
-
-        <ThemedView type="backgroundElement" style={styles.stepContainer}>
-          <HintRow
-            title="Try editing"
-            hint={<ThemedText type="code">src/app/index.tsx</ThemedText>}
+    <>
+      <Stack.Screen
+        options={{
+          headerTransparent: true,
+          headerSearchBarOptions: {
+            ref: searchRef,
+            placeholder: "Search Articles",
+            placement: "automatic",
+            onChangeText: (e) => {
+              setSearchInput(e.nativeEvent.text);
+            },
+          },
+        }}
+      />
+      <Stack.Toolbar placement="right">
+        <Stack.Toolbar.Button
+          variant={isSorted ? "prominent" : "plain"}
+          onPress={toggleSortArticlesAlphabetically}
+        >
+          {`Sort A-Z`}
+        </Stack.Toolbar.Button>
+      </Stack.Toolbar>
+      <View style={styles.container}>
+        {isLoading ? (
+          <ActivityIndicator size={"large"} />
+        ) : isError ? (
+          <View>
+            <Text>Unable to fetch articles.</Text>
+            <Pressable style={styles.retryBtn} onPress={loadArticles}>
+              <Text>Retry</Text>
+            </Pressable>
+          </View>
+        ) : (
+          <FlatList
+            data={displayedArticles}
+            refreshControl={
+              <RefreshControl refreshing={isLoading} onRefresh={loadArticles} />
+            }
+            contentInsetAdjustmentBehavior={"automatic"}
+            renderItem={_renderArticleItem}
+            onScrollBeginDrag={() => searchRef.current?.blur()}
+            ItemSeparatorComponent={_renderArticleItemSeparator}
+            ListHeaderComponent={_renderListHeader}
+            ListFooterComponent={_renderArticleItemSeparator}
+            ListEmptyComponent={_renderArticlesEmptyState}
+            keyExtractor={(item: Article) => item.id.toString()}
           />
-          <HintRow title="Dev tools" hint={getDevMenuHint()} />
-          <HintRow
-            title="Fresh start"
-            hint={<ThemedText type="code">npm run reset-project</ThemedText>}
-          />
-        </ThemedView>
-
-        {Platform.OS === 'web' && <WebBadge />}
-      </SafeAreaView>
-    </ThemedView>
+        )}
+      </View>
+    </>
   );
 }
 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    justifyContent: 'center',
-    flexDirection: 'row',
+    alignItems: "center",
+    justifyContent: "center",
   },
-  safeArea: {
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    alignItems: 'center',
-    gap: Spacing.three,
-    paddingBottom: BottomTabInset + Spacing.three,
-    maxWidth: MaxContentWidth,
+  height20: {
+    height: 20,
   },
-  heroSection: {
-    alignItems: 'center',
-    justifyContent: 'center',
-    flex: 1,
-    paddingHorizontal: Spacing.four,
-    gap: Spacing.four,
+  listHeaderContainer: {
+    marginLeft: 20,
+    marginBottom: 10,
   },
-  title: {
-    textAlign: 'center',
-  },
-  code: {
-    textTransform: 'uppercase',
-  },
-  stepContainer: {
-    gap: Spacing.three,
-    alignSelf: 'stretch',
-    paddingHorizontal: Spacing.three,
-    paddingVertical: Spacing.four,
-    borderRadius: Spacing.four,
+  retryBtn: {
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 30,
+    backgroundColor: "lightblue",
+    alignSelf: "center",
+    marginTop: 20,
   },
 });

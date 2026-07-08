@@ -1,5 +1,5 @@
 import { Stack } from "expo-router";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -18,7 +18,6 @@ import { ArticleListItem } from "@/features/articles/components";
 import { fetchArticles } from "@/features/articles/api";
 
 //import types
-import type { SearchBarCommands } from "react-native-screens";
 import { Article } from "../features/articles/types";
 
 const _renderArticleItemSeparator = () => {
@@ -40,9 +39,6 @@ export default function Index() {
   const [isError, setIsError] = useState<boolean>(false);
   const [searchInput, setSearchInput] = useState<string>("");
   const [isSorted, setIsSorted] = useState<boolean>(false);
-
-  //refs
-  const searchRef = useRef<SearchBarCommands>(null);
 
   //function to display the articles
   const displayedArticles = useMemo((): Article[] => {
@@ -97,7 +93,6 @@ export default function Index() {
         options={{
           headerTransparent: true,
           headerSearchBarOptions: {
-            ref: searchRef,
             placeholder: "Search Articles",
             placement: "automatic",
             onChangeText: (e) => {
@@ -132,7 +127,7 @@ export default function Index() {
             }
             contentInsetAdjustmentBehavior={"automatic"}
             renderItem={_renderArticleItem}
-            onScrollBeginDrag={() => searchRef.current?.blur()}
+            keyboardDismissMode={"interactive"}
             ItemSeparatorComponent={_renderArticleItemSeparator}
             ListHeaderComponent={_renderListHeader}
             ListFooterComponent={_renderArticleItemSeparator}

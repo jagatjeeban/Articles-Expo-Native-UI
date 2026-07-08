@@ -20,6 +20,9 @@ import { fetchArticles } from "@/features/articles/api";
 //import types
 import { Article } from "../features/articles/types";
 
+//import constants
+import { Strings } from "@/constants";
+
 const _renderArticleItemSeparator = () => {
   return <View style={styles.height20} />;
 };
@@ -93,7 +96,7 @@ export default function Index() {
         options={{
           headerTransparent: true,
           headerSearchBarOptions: {
-            placeholder: "Search Articles",
+            placeholder: Strings.SearchArticles,
             placement: "automatic",
             onChangeText: (e) => {
               setSearchInput(e.nativeEvent.text);

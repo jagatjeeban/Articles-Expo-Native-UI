@@ -10,7 +10,9 @@ type ArticleListItemProps = {
 const ArticleListItem = ({ article }: ArticleListItemProps) => {
   return (
     <View style={[styles.mainContainer, styles.shadow]}>
-      <Text style={styles.titleContainer}>{article.title}</Text>
+      <Text numberOfLines={2} style={styles.titleContainer}>
+        {article.title}
+      </Text>
       <Text>{article.body}</Text>
     </View>
   );

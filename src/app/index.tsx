@@ -1,5 +1,6 @@
+import { useQuery } from "@tanstack/react-query";
 import { Stack } from "expo-router";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -36,15 +37,18 @@ const _renderArticlesEmptyState = () => {
 };
 
 export default function Index() {
+  const { isLoading, isError, data, refetch } = useQuery({
+    queryKey: ["articles"],
+    queryFn: fetchArticles,
+  });
+
   //states
-  const [articles, setArticles] = useState<Article[]>([]);
-  const [isLoading, setIsLoading] = useState<boolean>(false);
-  const [isError, setIsError] = useState<boolean>(false);
   const [searchInput, setSearchInput] = useState<string>("");
   const [isSorted, setIsSorted] = useState<boolean>(false);
 
   //function to display the articles
   const displayedArticles = useMemo((): Article[] => {
+    const articles = data ?? [];
     const searchQuery = searchInput.toLowerCase().trim();
 
     const filteredArticles = searchQuery
@@ -56,27 +60,15 @@ export default function Index() {
     if (!isSorted) return filteredArticles;
 
     return [...filteredArticles].sort((a, b) => a.title.localeCompare(b.title));
-  }, [articles, isSorted, searchInput]);
-
-  //function to load the articles
-  const loadArticles = useCallback(async () => {
-    setIsLoading(true);
-    try {
-      const data = await fetchArticles();
-      setArticles(data);
-      setIsError(false);
-    } catch (error) {
-      console.log("Error in fetching articles", error);
-      setIsError(true);
-    } finally {
-      setIsLoading(false);
-    }
-  }, []);
+  }, [data, isSorted, searchInput]);
 
   const _renderListHeader = useCallback(() => {
+    const count = displayedArticles.length;
     return (
       <View style={[styles.listHeaderContainer, styles.height20]}>
-        <Text>{`Showing ${displayedArticles.length} results`}</Text>
+        {count > 0 && (
+          <Text>{`Showing ${count} ${count > 1 ? "results" : "result"}`}</Text>
+        )}
       </View>
     );
   }, [displayedArticles.length]);
@@ -85,10 +77,6 @@ export default function Index() {
   const toggleSortArticlesAlphabetically = useCallback(() => {
     setIsSorted((val) => !val);
   }, []);
-
-  useEffect(() => {
-    loadArticles();
-  }, [loadArticles]);
 
   return (
     <>
@@ -118,7 +106,7 @@ export default function Index() {
         ) : isError ? (
           <View>
             <Text>Unable to fetch articles.</Text>
-            <Pressable style={styles.retryBtn} onPress={loadArticles}>
+            <Pressable style={styles.retryBtn} onPress={() => refetch()}>
               <Text>Retry</Text>
             </Pressable>
           </View>
@@ -126,11 +114,11 @@ export default function Index() {
           <FlatList
             data={displayedArticles}
             refreshControl={
-              <RefreshControl refreshing={isLoading} onRefresh={loadArticles} />
+              <RefreshControl refreshing={isLoading} onRefresh={refetch} />
             }
             contentInsetAdjustmentBehavior={"automatic"}
             renderItem={_renderArticleItem}
-            keyboardDismissMode={"interactive"}
+            keyboardDismissMode={"on-drag"}
             ItemSeparatorComponent={_renderArticleItemSeparator}
             ListHeaderComponent={_renderListHeader}
             ListFooterComponent={_renderArticleItemSeparator}

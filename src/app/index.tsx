@@ -1,10 +1,11 @@
 import { useQuery } from "@tanstack/react-query";
 import { Stack } from "expo-router";
-import { useCallback, useMemo, useState } from "react";
+import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
   FlatList,
   ListRenderItem,
+  Platform,
   Pressable,
   RefreshControl,
   StyleSheet,
@@ -19,6 +20,7 @@ import { ArticleListItem } from "@/features/articles/components";
 import { fetchArticles } from "@/features/articles/api";
 
 //import types
+import type { SearchBarCommands } from "react-native-screens";
 import { Article } from "../features/articles/types";
 
 //import constants
@@ -45,6 +47,9 @@ export default function Index() {
   //states
   const [searchInput, setSearchInput] = useState<string>("");
   const [isSorted, setIsSorted] = useState<boolean>(false);
+
+  //refs
+  const searchRef = useRef<SearchBarCommands>(null);
 
   //function to display the articles
   const displayedArticles = useMemo((): Article[] => {
@@ -78,13 +83,20 @@ export default function Index() {
     setIsSorted((val) => !val);
   }, []);
 
+  //function to handle the scroll begin drag
+  const handleScrollBeginDrag = useCallback(() => {
+    if (searchRef.current) searchRef.current?.blur();
+  }, [searchRef]);
+
   return (
     <>
       <Stack.Screen
         options={{
-          headerTransparent: true,
+          headerTransparent: Platform.OS === "ios",
           headerSearchBarOptions: {
+            ref: searchRef,
             placeholder: Strings.SearchArticles,
+            tintColor: "black",
             placement: "automatic",
             onChangeText: (e) => {
               setSearchInput(e.nativeEvent.text);
@@ -92,13 +104,25 @@ export default function Index() {
           },
         }}
       />
-      <Stack.Toolbar placement="right">
-        <Stack.Toolbar.Button
-          variant={isSorted ? "prominent" : "plain"}
+      <Stack.Toolbar placement="right" asChild>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={"Sort A-Z"}
           onPress={toggleSortArticlesAlphabetically}
+          style={[
+            styles.sortButton,
+            {
+              backgroundColor:
+                Platform.OS === "android"
+                  ? isSorted
+                    ? "lightblue"
+                    : "lightgrey"
+                  : undefined,
+            },
+          ]}
         >
-          {`Sort A-Z`}
-        </Stack.Toolbar.Button>
+          <Text>{isSorted ? "Original" : `Sort A-Z`}</Text>
+        </Pressable>
       </Stack.Toolbar>
       <View style={styles.container}>
         {isLoading ? (
@@ -118,7 +142,7 @@ export default function Index() {
             }
             contentInsetAdjustmentBehavior={"automatic"}
             renderItem={_renderArticleItem}
-            keyboardDismissMode={"on-drag"}
+            onScrollBeginDrag={handleScrollBeginDrag}
             ItemSeparatorComponent={_renderArticleItemSeparator}
             ListHeaderComponent={_renderListHeader}
             ListFooterComponent={_renderArticleItemSeparator}
@@ -143,6 +167,7 @@ const styles = StyleSheet.create({
   listHeaderContainer: {
     marginLeft: 20,
     marginBottom: 10,
+    marginTop: Platform.OS === "android" ? 10 : undefined,
   },
   retryBtn: {
     paddingHorizontal: 15,
@@ -151,5 +176,10 @@ const styles = StyleSheet.create({
     backgroundColor: "lightblue",
     alignSelf: "center",
     marginTop: 20,
+  },
+  sortButton: {
+    paddingHorizontal: 15,
+    paddingVertical: 10,
+    borderRadius: 20,
   },
 });

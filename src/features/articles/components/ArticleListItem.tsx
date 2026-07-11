@@ -1,20 +1,24 @@
-import { StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text } from "react-native";
 
 //import types
 import { Article } from "@/features/articles/types";
 
 type ArticleListItemProps = {
   article: Article;
+  onClick: (id: number) => void;
 };
 
-const ArticleListItem = ({ article }: ArticleListItemProps) => {
+const ArticleListItem = ({ article, onClick }: ArticleListItemProps) => {
   return (
-    <View style={[styles.mainContainer, styles.shadow]}>
+    <Pressable
+      onPress={() => onClick(article.id)}
+      style={[styles.mainContainer, styles.shadow]}
+    >
       <Text numberOfLines={2} style={styles.titleContainer}>
         {article.title}
       </Text>
       <Text>{article.body}</Text>
-    </View>
+    </Pressable>
   );
 };
 

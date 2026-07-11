@@ -1,5 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
-import { Stack } from "expo-router";
+import { router, Stack } from "expo-router";
 import { useCallback, useMemo, useRef, useState } from "react";
 import {
   ActivityIndicator,
@@ -28,10 +28,6 @@ import { Strings } from "@/constants";
 
 const _renderArticleItemSeparator = () => {
   return <View style={styles.height20} />;
-};
-
-const _renderArticleItem: ListRenderItem<Article> = ({ item }) => {
-  return <ArticleListItem article={item} />;
 };
 
 const _renderArticlesEmptyState = () => {
@@ -78,9 +74,21 @@ export default function Index() {
     );
   }, [displayedArticles.length]);
 
+  const _renderArticleItem: ListRenderItem<Article> = useCallback(
+    ({ item }) => {
+      return <ArticleListItem article={item} onClick={navigateToDetails} />;
+    },
+    [],
+  );
+
   //function to toggle the sorting of articles alphabetically
   const toggleSortArticlesAlphabetically = useCallback(() => {
     setIsSorted((val) => !val);
+  }, []);
+
+  //function to navigate to the article details
+  const navigateToDetails = useCallback((articleId: number) => {
+    router.push({ pathname: "/[articleId]", params: { articleId: articleId } });
   }, []);
 
   //function to handle the scroll begin drag
